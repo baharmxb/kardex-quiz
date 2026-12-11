@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { assetUrl, loadExam, submitExam } from './exams.js';
+import { assetUrl, checkAnswer, loadExam, submitExam } from './exams.js';
 import './styles.css';
 
 const fa = new Intl.NumberFormat('fa-IR');
@@ -27,7 +27,7 @@ function Figures({ images }) {
   </div> : null;
 }
 
-function QuestionCard({ question, selected, onSelect, reviewing = false }) {
+function QuestionCard({ question, selected, onSelect, feedback, retryFeedback, reviewing = false }) {
   const imageOptions = question.options.every((option) => option.image);
   return <article className="paper">
     <div className="paper-number">سؤال {fa.format(question.number)} از {fa.format(total)}</div>
@@ -47,10 +47,22 @@ function QuestionCard({ question, selected, onSelect, reviewing = false }) {
         </>;
         return reviewing
           ? <div className={`option ${outcome || ''}`} key={index}>{children}</div>
-          : <button className={`option ${index === selected ? 'selected' : ''}`} type="button" key={index}
+          : <button className={`option ${index === selected ? feedback || 'selected' : ''}`}
+            type="button" key={index} disabled={selected !== null}
             aria-pressed={index === selected} onClick={() => onSelect(index)}>{children}</button>;
       })}
     </div>
+    {!reviewing && <div role="status" aria-atomic="true">
+      {selected !== null && <div className={`answer-feedback ${feedback || ''}`}>
+        {feedback === 'correct' && 'پاسخ شما درست است.'}
+        {feedback === 'incorrect' && 'پاسخ شما اشتباه است و در کارنامه ثبت می‌شود.'}
+        {feedback === 'error' && <>
+          <span>بررسی پاسخ انجام نشد.</span>
+          <button type="button" className="button outline" onClick={retryFeedback}>تلاش دوباره</button>
+        </>}
+        {!feedback && 'در حال بررسی پاسخ…'}
+      </div>}
+    </div>}
   </article>;
 }
 
@@ -166,12 +178,32 @@ function Review({ attempt, back }) {
 
 function Exam({ run, change, finish, busy }) {
   const [confirm, setConfirm] = useState(false);
+  const [results, setResults] = useState({});
   const confirmation = useRef(null);
   const answered = run.answers.filter((answer) => answer !== null).length;
   const last = run.index === total - 1;
+  const question = run.questions[run.index];
+  const selected = run.answers[run.index];
+  const feedback = results[question.number];
   useEffect(() => {
     if (confirm && !confirmation.current.open) confirmation.current.showModal();
   }, [confirm]);
+  useEffect(() => {
+    if (selected === null || feedback) return;
+    let active = true;
+    function save(outcome) {
+      if (active) setResults((previous) => ({ ...previous, [question.number]: outcome }));
+    }
+    checkAnswer(run.exam, question.number, selected, run.questions.length)
+      .then((correct) => save(correct ? 'correct' : 'incorrect'))
+      .catch(() => save('error'));
+    return () => { active = false; };
+  }, [run.exam, run.questions.length, question.number, selected, feedback]);
+
+  function retryFeedback() {
+    setResults((previous) => ({ ...previous, [question.number]: undefined }));
+  }
+
   function navigate(index) {
     change({ ...run, index });
     window.scrollTo({ top: 0 });
@@ -182,7 +214,8 @@ function Exam({ run, change, finish, busy }) {
       <span>{fa.format(answered)} از ۳۰ پاسخ داده‌شده</span>
     </div>
     <progress max={total} value={answered} aria-label="پیشرفت پاسخ‌دهی" />
-    <QuestionCard key={run.index} question={run.questions[run.index]} selected={run.answers[run.index]}
+    <QuestionCard key={run.index} question={question} selected={selected}
+      feedback={feedback} retryFeedback={retryFeedback}
       onSelect={(value) => change({ ...run, answers: run.answers.map((answer, index) => index === run.index ? value : answer) })} />
     <div className="exam-controls">
       <button type="button" className="button outline" disabled={!run.index || busy}

@@ -1,5 +1,7 @@
 import { gradeExam } from './scoring.mjs';
 
+const answerKeys = new Map();
+
 export function assetUrl(path) {
   return import.meta.env.BASE_URL + path;
 }
@@ -17,19 +19,44 @@ export function loadExam(exam) {
     : request(`api/exams/${exam}`);
 }
 
+function loadAnswerKey(exam, total) {
+  if (!answerKeys.has(exam)) {
+    answerKeys.set(exam, request(`quiz-data/${exam}-answers.json`).then((key) => {
+      if (!Array.isArray(key) || key.length !== total ||
+          !key.every((answer) => Number.isInteger(answer) && answer >= 0 && answer <= 3)) {
+        throw new Error('کلید آزمون قابل خواندن نیست.');
+      }
+      return key;
+    }).catch((error) => {
+      answerKeys.delete(exam);
+      throw error;
+    }));
+  }
+  return answerKeys.get(exam);
+}
+
+function postExam(exam, action, data) {
+  return request(`api/exams/${exam}/${action}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+}
+
+export async function checkAnswer(exam, number, answer, total) {
+  if (import.meta.env.MODE === 'pages') {
+    const key = await loadAnswerKey(exam, total);
+    return key[number - 1] === answer;
+  }
+  const result = await postExam(exam, 'check', { number, answer });
+  return result.correct;
+}
+
 export async function submitExam({ exam, questions, answers }) {
   if (import.meta.env.MODE === 'pages') {
-    const key = await request(`quiz-data/${exam}-answers.json`);
-    if (!Array.isArray(key) || key.length !== questions.length ||
-        !key.every((answer) => Number.isInteger(answer) && answer >= 0 && answer <= 3)) {
-      throw new Error('کلید آزمون قابل خواندن نیست.');
-    }
+    const key = await loadAnswerKey(exam, questions.length);
     return gradeExam(exam, questions.map((question, index) => ({
       ...question, correct: key[index],
     })), answers);
   }
-  return request(`api/exams/${exam}/grade`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ answers }),
-  });
+  return postExam(exam, 'grade', { answers });
 }

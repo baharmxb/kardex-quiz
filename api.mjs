@@ -11,7 +11,7 @@ function respond(response, status, data) {
 export async function quizApi(request, response, next) {
   const path = new URL(request.url, 'http://localhost').pathname;
   if (!path.startsWith('/api/')) return next();
-  const match = /^\/api\/exams\/(\d{1,2})(\/grade)?$/.exec(path);
+  const match = /^\/api\/exams\/(\d{1,2})(\/(?:grade|check))?$/.exec(path);
   const questions = match && exams[match[1]];
   if (!questions) return respond(response, 404, { error: 'آزمون پیدا نشد.' });
   if (!match[2] && request.method === 'GET') {
@@ -27,7 +27,17 @@ export async function quizApi(request, response, next) {
       body += chunk;
       if (body.length > 4096) return respond(response, 413, { error: 'حجم پاسخ‌ها بیش از حد مجاز است.' });
     }
-    const { answers } = JSON.parse(body);
+    const data = JSON.parse(body);
+    if (match[2] === '/check') {
+      const { number, answer } = data;
+      if (!Number.isInteger(number) || number < 1 || number > questions.length ||
+          !Number.isInteger(answer) || answer < 0 || answer > 3) {
+        return respond(response, 400, { error: 'سؤال یا گزینه معتبر نیست.' });
+      }
+      return respond(response, 200, { correct: questions[number - 1].correct === answer });
+    }
+
+    const { answers } = data;
     if (!Array.isArray(answers) || answers.length !== questions.length ||
         !answers.every((value) => value === null || (Number.isInteger(value) && value >= 0 && value <= 3))) {
       return respond(response, 400, { error: 'پاسخ‌های آزمون کامل دریافت نشد.' });
