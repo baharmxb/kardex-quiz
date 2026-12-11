@@ -139,11 +139,39 @@ dialog h2{font-size:1.17rem}dialog p{margin-block:8px 15px;font-size:.9rem}
 .filters button[aria-pressed=true]{background:var(--soft-green);border-color:#90b3a5}
 .filters span{margin-inline-start:5px;color:var(--muted)}
 .review-label{font-size:.84rem;color:var(--muted);margin-block:6px 5px}
+.study-header{padding:27px 25px;margin-bottom:18px;border-radius:20px;background:#23384e;color:#fff}
+.study-header h1{font-size:clamp(1.45rem,5vw,2rem)}
+.study-header p{margin-top:5px;color:#e3edf8}
+.topic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.topic-tile{min-height:80px;text-align:start;padding:13px 15px;border:1px solid var(--line);border-inline-start:5px solid var(--topic-color,#426788);border-radius:13px;background:#fff;color:var(--ink)}
+.topic-tile:hover{background:#edf4fa}
+.topic-tile strong,.topic-tile span{display:block}
+.topic-tile span{color:var(--muted);font-size:.87rem;margin-top:8px}
+.topic-detail{display:grid;gap:12px}
+.topic-detail>.button{justify-self:start}
+.topic-exam .exam-heading{background:#23384e;color:#fff;padding:11px 14px;border-radius:13px;flex-wrap:wrap}
+.topic-exam .exam-heading span{color:#e3edf8}
+.topic-exam .paper{background:#eef4fa;border-color:#cddce8}
+.topic-exam .paper-number{color:#355f7a}
+.topic-exam .option:not(.selected,.correct,.incorrect){background:#fbfdff;border-color:#ccdce8}
+.mistakes-page .study-header{background:#623e3b}
+.mistakes-page .study-header p{color:#fff3e8}
+.mistakes-page .empty .button{margin-top:12px}
+.mistake-filter{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:14px;color:var(--muted)}
+.mistake-filter select{min-height:44px;max-width:100%;padding:5px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+.mistake-filter span{margin-inline-start:auto}
+.mistake-card{border:1px solid var(--line);background:#fff;border-radius:15px;overflow:hidden}
+.mistake-card summary{padding:13px 16px;cursor:pointer}
+.mistake-card summary small{color:var(--muted)}
+.mistake-card summary span{display:block;font:700 1.36rem/1.5 Nazanin,Tahoma,sans-serif;margin-top:4px}
+.mistake-card .paper{margin:0 10px 10px}
 @media(max-width:850px){.exam-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){
   .shell{width:calc(100% - 28px)}
-  .topbar-inner{height:65px}.brand{gap:7px;font-size:1rem}.brand small{font-size:.66rem}.brand-icon{width:29px;height:35px}
-  nav{gap:2px}nav button{padding-inline:9px;font-size:.84rem}
+  .topbar-inner{height:auto;min-height:65px;flex-wrap:wrap;gap:7px;padding-block:9px 5px}.brand{gap:7px;font-size:1rem}.brand small{font-size:.66rem}.brand-icon{width:29px;height:35px}
+  nav{gap:2px;flex-basis:100%;justify-content:space-between}nav button{padding-inline:7px;font-size:.83rem}
+  .study-header{padding:18px 14px}.topic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .topic-tile{padding:10px;overflow-wrap:anywhere;line-height:1.55}
   .main{padding-block:17px 34px}
   .hero{grid-template-columns:1fr;min-height:0;border-radius:20px}
   .hero-copy{padding:23px 20px}.hero h1{margin-block:6px 9px}

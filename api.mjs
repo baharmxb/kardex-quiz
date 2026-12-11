@@ -34,7 +34,8 @@ export async function quizApi(request, response, next) {
           !Number.isInteger(answer) || answer < 0 || answer > 3) {
         return respond(response, 400, { error: 'سؤال یا گزینه معتبر نیست.' });
       }
-      return respond(response, 200, { correct: questions[number - 1].correct === answer });
+      const correctOption = questions[number - 1].correct;
+      return respond(response, 200, { correct: correctOption === answer, correctOption });
     }
 
     const { answers } = data;

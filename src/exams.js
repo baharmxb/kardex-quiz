@@ -42,16 +42,23 @@ function postExam(exam, action, data) {
   });
 }
 
-export async function checkAnswer(exam, number, answer, total) {
+export async function checkAnswer(exam, number, answer) {
   if (import.meta.env.MODE === 'pages') {
-    const key = await loadAnswerKey(exam, total);
-    return key[number - 1] === answer;
+    const key = await loadAnswerKey(exam, 30);
+    return key[number - 1];
   }
   const result = await postExam(exam, 'check', { number, answer });
-  return result.correct;
+  return result.correctOption;
 }
 
-export async function submitExam({ exam, questions, answers }) {
+export async function submitExam({ exam, questions, answers, topic, batch, title }) {
+  if (topic) {
+    const graded = await Promise.all(questions.map(async (question, index) => ({
+      ...question,
+      correct: await checkAnswer(question.exam, question.number, answers[index] ?? 0),
+    })));
+    return { ...gradeExam(null, graded, answers), topic, batch, title };
+  }
   if (import.meta.env.MODE === 'pages') {
     const key = await loadAnswerKey(exam, questions.length);
     return gradeExam(exam, questions.map((question, index) => ({
